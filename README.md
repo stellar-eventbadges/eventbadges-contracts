@@ -11,7 +11,9 @@ claim a **non-transferable** attendance badge. Part of a three-repo project
 with `eventbadges-app` (web app) and `eventbadges-docs` (mdBook book).
 
 **Status: v0 contract built and locally verified; synthetic testnet demonstration deployed.**
-See the [verified deployment record](docs/TESTNET_DEMONSTRATION.md). No real pilot,
+See the [verified deployment record](docs/TESTNET_DEMONSTRATION.md); that deployment
+predates the claim fix in [decisions/0004](docs/decisions/0004-merkle-domain-separation.md)
+and has not been replaced yet. No real pilot,
 audit or browser-wallet business flow has been completed.
 
 ## What the contract does
@@ -24,8 +26,9 @@ audit or browser-wallet business flow has been completed.
   badge by presenting the SHA-256 of **their** claim code and the proof that
   it belongs to the event's root. The raw code is never sent to the chain
   ([decisions/0002](docs/decisions/0002-claim-code-not-in-transactions.md)),
-  the leaf is not derivable from the public root, and it is spent on the first
-  claim so one code takes one place
+  the hash is not derivable from the public root or from another attendee's
+  proof ([decisions/0004](docs/decisions/0004-merkle-domain-separation.md)),
+  and it is spent on the first claim so one code takes one place
   ([decisions/0003](docs/decisions/0003-per-attendee-claim-codes.md)). One
   badge per attendee per event; fails after `closes_at` or when the cap is
   reached.
@@ -44,7 +47,7 @@ audit or browser-wallet business flow has been completed.
 
 No names, emails or personal IDs touch the chain. `name_hash` and `claim_root`
 are opaque hashes; claim codes are random secrets generated off-chain, and the
-contract receives only one leaf of their tree per claim — never a code, and
+contract receives only one code's hash and its proof per claim — never a code, and
 never anything from which another attendee's code could be derived (see
 [docs/claim-codes.md](docs/claim-codes.md)). Test fixtures use synthetic bytes
 only.
@@ -76,7 +79,7 @@ helpers computed from each event's real `closes_at` deadline),
 ```bash
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
-cargo test              # 35 tests: 9 error paths + 26 lifecycle/auth/merkle
+cargo test              # 36 tests: 9 error paths + 27 lifecycle/auth/merkle
 node --test             # 23 tests over the ERRORS.md and events checkers
 node scripts/check-errors.mjs
 node scripts/check-events.mjs

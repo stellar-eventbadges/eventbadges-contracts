@@ -1,7 +1,13 @@
 # 0003. Per-attendee claim codes via Merkle proofs
 
 Date: 2026-10-04
-Status: accepted — implemented 2026-10-04
+Status: accepted — implemented 2026-10-04, tree formula amended by
+[0004](0004-merkle-domain-separation.md)
+
+> **Update, 2026-12-24.** The leaf and node formulas below let values published
+> in one claim's proof be presented as another claim. ADR 0004 replaces them
+> with tagged hashes. The rest of this decision stands; the formulas below
+> record it as it was made, not the code today.
 
 ## Context
 
