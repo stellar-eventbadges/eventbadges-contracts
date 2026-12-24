@@ -34,10 +34,9 @@ entrypoints, argument types, errors and events do not change.
 
 - **Easy:** the raw code still never enters a transaction, and tickets keep
   their format and length.
-- **Hard / accepted:** roots built with the old formula do not verify. The
-  contract at the address in
-  [TESTNET_DEMONSTRATION.md](../TESTNET_DEMONSTRATION.md) runs the old formula
-  until a maintainer redeploys it, and `eventbadges-app` must build trees with
-  the formula of the contract it points at.
+- **Hard / accepted:** roots built with the old formula do not verify, so the
+  fix needed a new testnet contract, recorded in
+  [TESTNET_DEMONSTRATION.md](../TESTNET_DEMONSTRATION.md). `eventbadges-app`
+  must build trees with the formula of the contract it points at.
 - **Not fixed:** a leaked code still works for whoever holds it first, as ADR
   0003 records.
