@@ -1,5 +1,12 @@
 # eventbadges synthetic testnet demonstration
 
+> **Superseded source, 2026-12-24.** This deployment runs the claim-tree formula
+> from before [ADR 0004](decisions/0004-merkle-domain-separation.md), so in an
+> event with several attendees, one claim publishes values that others can
+> claim with. The source in this repository is fixed and no longer matches the
+> deployed Wasm hash. A redeploy is pending; the evidence below is a record of
+> the old contract.
+
 Deployed October 8, 2026. Reverified `2026-10-08T18:52:08.061Z`.
 The maintainer explicitly authorized this demonstration using synthetic data.
 No real pilot, partner agreement, security audit or production readiness is claimed.

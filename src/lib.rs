@@ -44,9 +44,10 @@ impl Contract {
     /// claim code (`leaf_hash`) and the `proof` that it belongs to the event's
     /// claim root.
     ///
-    /// The raw claim code is never passed to the chain (ADR 0002), the leaf is
-    /// not derivable from the public root (ADR 0003), and it is spent on the
-    /// first successful claim so one code can take one place.
+    /// The raw claim code is never passed to the chain (ADR 0002), `leaf_hash`
+    /// is not derivable from the public root (ADR 0003) or from another
+    /// attendee's proof (ADR 0004), and it is spent on the first successful
+    /// claim so one code can take one place.
     ///
     /// Errors: [`Error::EventNotFound`], [`Error::CapReached`],
     /// [`Error::EventClosed`], [`Error::AlreadyHeld`],

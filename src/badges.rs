@@ -31,26 +31,45 @@ pub const MAX_CLAIMS_PER_EVENT: u32 = 10_000;
 /// `proof_depth_covers_the_maximum_claims` in `src/test.rs`.
 pub const MAX_PROOF_DEPTH: u32 = 14;
 
+/// Domain tags, hashed in front of the data so that a leaf node and an inner
+/// node can never be the same value (ADR 0004).
+const LEAF_TAG: u8 = 0;
+const NODE_TAG: u8 = 1;
+
+/// The tree's leaf node for a presented `leaf_hash`. Proofs publish leaf nodes,
+/// so hashing here is what stops a published sibling from being presented as
+/// a claim: its `leaf_hash` cannot be recovered from it.
+fn leaf_node(env: &Env, leaf_hash: &BytesN<32>) -> BytesN<32> {
+    let mut bytes = [LEAF_TAG; 33];
+    bytes[1..].copy_from_slice(&leaf_hash.to_array());
+    BytesN::from(env.crypto().sha256(&Bytes::from_array(env, &bytes)))
+}
+
 /// One Merkle step: hashes a node with its sibling, sorting the two first so a
 /// proof is an unordered list of siblings. This is the same rule the
 /// organizer's tree builder uses in `docs/claim-codes.md`.
 fn hash_pair(env: &Env, a: &BytesN<32>, b: &BytesN<32>) -> BytesN<32> {
     let (low, high) = if a <= b { (a, b) } else { (b, a) };
-    let mut bytes = [0u8; 64];
-    bytes[..32].copy_from_slice(&low.to_array());
-    bytes[32..].copy_from_slice(&high.to_array());
+    let mut bytes = [NODE_TAG; 65];
+    bytes[1..33].copy_from_slice(&low.to_array());
+    bytes[33..].copy_from_slice(&high.to_array());
     BytesN::from(env.crypto().sha256(&Bytes::from_array(env, &bytes)))
 }
 
-/// Folds `leaf` up the tree with `proof` and reports whether the result is the
-/// event's committed root. An empty proof verifies only against a root that
-/// *is* the leaf, which is the one-attendee case.
-fn verify_merkle(env: &Env, leaf: &BytesN<32>, proof: &Vec<BytesN<32>>, root: &BytesN<32>) -> bool {
+/// Folds the leaf node of `leaf_hash` up the tree with `proof` and reports
+/// whether the result is the event's committed root. An empty proof verifies
+/// only against a root that *is* that leaf node, the one-attendee case.
+fn verify_merkle(
+    env: &Env,
+    leaf_hash: &BytesN<32>,
+    proof: &Vec<BytesN<32>>,
+    root: &BytesN<32>,
+) -> bool {
     if proof.len() > MAX_PROOF_DEPTH {
         return false;
     }
 
-    let mut node = leaf.clone();
+    let mut node = leaf_node(env, leaf_hash);
     for sibling in proof.iter() {
         node = hash_pair(env, &node, &sibling);
     }

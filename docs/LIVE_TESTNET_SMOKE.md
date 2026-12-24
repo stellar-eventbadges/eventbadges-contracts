@@ -1,5 +1,12 @@
 # EventBadges live synthetic testnet smoke
 
+> **Superseded source, 2026-12-24.** This deployment runs the claim-tree formula
+> from before [ADR 0004](decisions/0004-merkle-domain-separation.md), so in an
+> event with several attendees, one claim publishes values that others can
+> claim with. The source in this repository is fixed and no longer matches the
+> deployed Wasm hash. A redeploy is pending; the evidence below is a record of
+> the old contract.
+
 Completed 2026-10-08T23:18:47.179Z. **Synthetic CLI demonstration only: no browser wallet, real user, event partner, pilot, mainnet or audit is claimed.**
 
 Contract: [CAHAB7ABUENVP7SZW37V3VRSAAASB6SV7FOBNWS2JYGUU7W6GHYY6JWR](https://stellar.expert/explorer/testnet/contract/CAHAB7ABUENVP7SZW37V3VRSAAASB6SV7FOBNWS2JYGUU7W6GHYY6JWR). Event id: **1**. Public organizer/attendee: `GDNQHPOYWNJ2ORLXWK2JR67JIAM3TKMSKUSKJMIHBOMAUR5BK4C22QRM`. The existing dedicated testnet identity was reused; no signing material is published. CLI 28.1.0 used the official Stellar testnet RPC through a temporary local relay that preserved upstream HTTPS/TLS verification.

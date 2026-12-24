@@ -10,8 +10,8 @@ use super::*;
 use soroban_sdk::{testutils::Address as _, Address, Env};
 
 use crate::test_helpers::{
-    advance_time, hash_of, setup, setup_claim_code_hash, setup_event, synthetic_code,
-    synthetic_hash, DAY_SECONDS,
+    advance_time, hash_of, setup, setup_claim_code_hash, setup_claim_root, setup_event,
+    synthetic_code, synthetic_hash, DAY_SECONDS,
 };
 
 #[test]
@@ -79,8 +79,8 @@ fn error_path_claim_proof_invalid() {
     let event_id = setup_event(&env, &client, &organizer);
     let attendee = Address::generate(&env);
 
-    // The event's root is SHA-256(32 x 0xC7). This presents a different
-    // code's hash, which no proof can fold into that root.
+    // The event's root commits to SHA-256(32 x 0xC7). This presents a
+    // different code's hash, which no proof can fold into that root.
     assert_eq!(
         client.try_claim(
             &event_id,
@@ -121,7 +121,7 @@ fn error_path_cap_reached() {
     let event_id = client.create_event(
         &organizer,
         &synthetic_hash(&env, 0xA1),
-        &hash_of(&env, &synthetic_code(&env, 0xC7)),
+        &setup_claim_root(&env),
         &1,
         &(now + DAY_SECONDS),
     );
@@ -191,7 +191,7 @@ fn error_path_max_claims_too_large() {
         client.try_create_event(
             &organizer,
             &synthetic_hash(&env, 0xA1),
-            &hash_of(&env, &synthetic_code(&env, 0xC7)),
+            &setup_claim_root(&env),
             &0,
             &(now + DAY_SECONDS),
         ),
@@ -201,7 +201,7 @@ fn error_path_max_claims_too_large() {
         client.try_create_event(
             &organizer,
             &synthetic_hash(&env, 0xA1),
-            &hash_of(&env, &synthetic_code(&env, 0xC7)),
+            &setup_claim_root(&env),
             &10_001,
             &(now + DAY_SECONDS),
         ),
@@ -221,7 +221,7 @@ fn error_path_closes_at_in_past() {
         client.try_create_event(
             &organizer,
             &synthetic_hash(&env, 0xA1),
-            &hash_of(&env, &synthetic_code(&env, 0xC7)),
+            &setup_claim_root(&env),
             &100,
             &now,
         ),

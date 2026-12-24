@@ -38,3 +38,6 @@ What this makes easy, what it makes hard, and what would change our mind.
   root, a sorted-pair tree and a spent-leaf record, so one code takes one
   place and the public root hands nobody the means to claim. Address-bound
   leaves are recorded as the rejected alternative and the next step.
+- **0004 — Separate hash domains for Merkle leaves and nodes** (*accepted*,
+  2026-12-24, **implemented 2026-12-24**): tagged leaf and node hashes, so the
+  values one claim's proof publishes cannot be presented as another claim.
