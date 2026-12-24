@@ -55,9 +55,10 @@ pub enum Error {
 ///
 /// `name_hash` and `claim_root` are opaque 32-byte hashes: the organizer
 /// derives them off-chain and they must never encode personal data.
-/// `claim_root` is the Merkle root over one leaf per attendee, where each leaf
-/// is the SHA-256 of that attendee's random code — see `docs/claim-codes.md`
-/// and `docs/decisions/0003-per-attendee-claim-codes.md`.
+/// `claim_root` is the Merkle root over one leaf per attendee, built from the
+/// SHA-256 of that attendee's random code — see `docs/claim-codes.md`,
+/// `docs/decisions/0003-per-attendee-claim-codes.md` and
+/// `docs/decisions/0004-merkle-domain-separation.md`.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Event {

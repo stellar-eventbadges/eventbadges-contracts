@@ -12,9 +12,10 @@ use soroban_sdk::{
 use crate::badges::{MAX_CLAIMS_PER_EVENT, MAX_PROOF_DEPTH};
 use crate::storage::{DataKey, MIN_TTL_LEDGERS, SECONDS_PER_LEDGER};
 use crate::test_helpers::{
-    advance_time, hash_from_hex, hash_of, instance_ttl, merkle_tree, mock_attendee_auth_for_claim,
-    mock_organizer_auth_for_create_event, persistent_ttl, setup, setup_claim_code_hash,
-    setup_event, synthetic_code, synthetic_hash, to_val, DAY_SECONDS,
+    advance_time, hash_from_hex, hash_of, instance_ttl, merkle_leaf, merkle_pair, merkle_tree,
+    mock_attendee_auth_for_claim, mock_organizer_auth_for_create_event, persistent_ttl, setup,
+    setup_claim_code_hash, setup_claim_root, setup_event, synthetic_code, synthetic_hash, to_val,
+    DAY_SECONDS,
 };
 
 #[test]
@@ -29,7 +30,7 @@ fn create_event_records_the_event() {
     let event_id = client.create_event(
         &organizer,
         &name_hash,
-        &hash_of(&env, &synthetic_code(&env, 0xC7)),
+        &setup_claim_root(&env),
         &250,
         &closes_at,
     );
@@ -46,7 +47,7 @@ fn create_event_records_the_event() {
     let second = client.create_event(
         &organizer,
         &synthetic_hash(&env, 0xA2),
-        &hash_of(&env, &synthetic_code(&env, 0xC7)),
+        &setup_claim_root(&env),
         &250,
         &(env.ledger().timestamp() + 7 * DAY_SECONDS),
     );
@@ -83,7 +84,7 @@ fn create_event_extends_the_event_record_ttl_toward_its_deadline() {
     let event_id = client.create_event(
         &organizer,
         &synthetic_hash(&env, 0xA1),
-        &hash_of(&env, &synthetic_code(&env, 0xC7)),
+        &setup_claim_root(&env),
         &100,
         &closes_at,
     );
@@ -167,15 +168,15 @@ fn a_single_leaf_tree_claims_with_an_empty_proof() {
     let attendee = Address::generate(&env);
     let now = env.ledger().timestamp();
 
-    // Pins the documented leaf formula: the leaf of a code is SHA-256 of the
-    // code, exactly what `hashClaimCode` produces in the app. A one-attendee
-    // event's root is that leaf, so the proof is empty.
+    // Pins the documented leaf formula: a claim presents SHA-256 of the code,
+    // exactly what `hashClaimCode` produces in the app. A one-attendee event's
+    // root is the leaf node over that hash, so the proof is empty.
     let code = synthetic_code(&env, 0x5A);
     let leaf: BytesN<32> = env.crypto().sha256(&code).into();
     let event_id = client.create_event(
         &organizer,
         &synthetic_hash(&env, 0xA1),
-        &leaf,
+        &merkle_leaf(&env, &leaf),
         &1,
         &(now + DAY_SECONDS),
     );
@@ -325,6 +326,54 @@ fn a_leaf_can_take_only_one_place() {
     client.claim(&event_id, &bystander, &other_leaf, &other_proof);
     assert!(client.has_badge(&event_id, &bystander));
     assert_eq!(client.get_event(&event_id).claim_count, 2);
+}
+
+#[test]
+fn values_published_by_a_claim_cannot_take_other_places() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (_, client) = setup(&env);
+    let organizer = Address::generate(&env);
+    let now = env.ledger().timestamp();
+    let (root, entries) = merkle_tree(&env, &[0x11, 0x22, 0x33, 0x44]);
+    let event_id = client.create_event(
+        &organizer,
+        &synthetic_hash(&env, 0xA1),
+        &root,
+        &4,
+        &(now + DAY_SECONDS),
+    );
+
+    // One honest claim puts its own hash, its sibling leaf and the node over
+    // the other pair on the public ledger.
+    let (own, proof) = entries.get(0).unwrap();
+    client.claim(&event_id, &Address::generate(&env), &own, &proof);
+    let sibling = proof.get(0).unwrap();
+    let other_node = proof.get(1).unwrap();
+    let own_leaf = merkle_leaf(&env, &own);
+    let own_node = merkle_pair(&env, &own_leaf, &sibling);
+
+    // An outsider presents the sibling leaf, with either form of the
+    // claimant's own value as its proof, or an inner node as if it were a leaf.
+    let outsider = Address::generate(&env);
+    for (value, forged) in [
+        (&sibling, vec![&env, own.clone(), other_node.clone()]),
+        (&sibling, vec![&env, own_leaf.clone(), other_node.clone()]),
+        (&other_node, vec![&env, own_node.clone()]),
+        (&own_node, vec![&env, other_node.clone()]),
+    ] {
+        assert_eq!(
+            client.try_claim(&event_id, &outsider, value, &forged),
+            Err(Ok(Error::ClaimProofInvalid))
+        );
+    }
+    assert_eq!(client.get_event(&event_id).claim_count, 1);
+
+    // The sibling's real owner still has their place.
+    let (second, second_proof) = entries.get(1).unwrap();
+    let owner = Address::generate(&env);
+    client.claim(&event_id, &owner, &second, &second_proof);
+    assert!(client.has_badge(&event_id, &owner));
 }
 
 #[test]
@@ -506,7 +555,7 @@ fn create_event_requires_the_organizer_signature() {
     client.create_event(
         &organizer,
         &synthetic_hash(&env, 0xA1),
-        &hash_of(&env, &synthetic_code(&env, 0xC7)),
+        &setup_claim_root(&env),
         &100,
         &(env.ledger().timestamp() + DAY_SECONDS),
     );
@@ -528,14 +577,14 @@ fn setup_event_with_only_organizer_auth(
         contract_id,
         organizer,
         &name_hash,
-        &hash_of(env, &synthetic_code(env, 0xC7)),
+        &setup_claim_root(env),
         max_claims,
         closes_at,
     );
     client.create_event(
         organizer,
         &name_hash,
-        &hash_of(env, &synthetic_code(env, 0xC7)),
+        &setup_claim_root(env),
         &max_claims,
         &closes_at,
     )
@@ -656,7 +705,7 @@ fn lifecycle_publishes_documented_events() {
     let event_id = client.create_event(
         &organizer,
         &name_hash,
-        &hash_of(&env, &code),
+        &merkle_leaf(&env, &hash_of(&env, &code)),
         &100,
         &closes_at,
     );
@@ -781,7 +830,7 @@ fn merkle_tree_matches_externally_computed_vectors() {
     let env = Env::default();
     env.mock_all_auths();
 
-    // Leaves are `SHA-256(32 x seed)` — the same value `hashClaimCode`
+    // Leaf hashes are `SHA-256(32 x seed)` — the same value `hashClaimCode`
     // produces for a synthetic code in the app.
     assert!(
         hash_of(&env, &synthetic_code(&env, 0x11))
@@ -795,33 +844,33 @@ fn merkle_tree_matches_externally_computed_vectors() {
     assert!(
         root == hash_from_hex(
             &env,
-            "b10c10014cddd65ce2153c08792274660b22f4e021133759cfc5651429663650"
+            "24bcf693247544211bb3688cfccfb6aeeb6f0ed8fdd03febd9e1c1c023cddc43"
         )
     );
 
-    // (leaf, [sibling at the leaf level, sibling at the root level]). The
-    // third leaf's first sibling is itself: an odd level pairs its last node
-    // with itself.
+    // (leaf hash, [sibling leaf node, sibling at the root level]). The third
+    // leaf's first sibling is its own leaf node: an odd level pairs its last
+    // node with itself.
     let expected = [
         (
             "02d449a31fbb267c8f352e9968a79e3e5fc95c1bbeaa502fd6454ebde5a4bedc",
             [
-                "9f72ea0cf49536e3c66c787f705186df9a4378083753ae9536d65b3ad7fcddc4",
-                "03887f493d47a118a2fa12e53e650322e5ebb7fa11ce5f7c5bfd384999fa1360",
+                "1214f873d7f252efddad8f00ce998419b1c5c89e2eedb68f6479116812c0e390",
+                "fa913afe755519acfde0f45641c26db917fb28a3c08fe6c80d7ef29dbf95b196",
             ],
         ),
         (
             "9f72ea0cf49536e3c66c787f705186df9a4378083753ae9536d65b3ad7fcddc4",
             [
-                "02d449a31fbb267c8f352e9968a79e3e5fc95c1bbeaa502fd6454ebde5a4bedc",
-                "03887f493d47a118a2fa12e53e650322e5ebb7fa11ce5f7c5bfd384999fa1360",
+                "1504b9ac9954fda9917ab6af6144ce93ea3abffff0bbb51b8aa8634e7c8c650a",
+                "fa913afe755519acfde0f45641c26db917fb28a3c08fe6c80d7ef29dbf95b196",
             ],
         ),
         (
             "deb0e38ced1e41de6f92e70e80c418d2d356afaaa99e26f5939dbc7d3ef4772a",
             [
-                "deb0e38ced1e41de6f92e70e80c418d2d356afaaa99e26f5939dbc7d3ef4772a",
-                "4aa9c7fb082fdd4e0228c3f7447d26c928b596ce0acb554900ac7f3fdbfe9dd8",
+                "3f08638dd59ccce08688fb32b120d8f4558bcdb0964d03107f2c018e01a88b2c",
+                "40023d415d3964d39316f8bc0e204ec0a8750e54c92cea198fbeb71658fd148e",
             ],
         ),
     ];
@@ -842,7 +891,7 @@ fn merkle_tree_matches_externally_computed_vectors() {
         root4
             == hash_from_hex(
                 &env,
-                "5e2527d6dd500fcee0d211771b95248808222698f6d92a2d5ff125f9d2765a05"
+                "5607b452614e53fee7ab9f770902ba12d702f3c42270c085f5229b409aaf6996"
             )
     );
 }

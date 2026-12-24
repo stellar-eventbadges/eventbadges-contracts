@@ -23,23 +23,29 @@ pub fn setup(env: &Env) -> (Address, ContractClient<'_>) {
 }
 
 /// Creates an event with a default cap of 100 and a deadline one day out.
-/// The claim root is `SHA-256(32 x 0xC7)` — a one-leaf tree, so the leaf *is*
-/// the root and its proof is empty.
+/// The claim root is the leaf node of `SHA-256(32 x 0xC7)` — a one-leaf tree,
+/// so its proof is empty.
 pub fn setup_event(env: &Env, client: &ContractClient<'_>, organizer: &Address) -> u64 {
     let now = env.ledger().timestamp();
     client.create_event(
         organizer,
         &synthetic_hash(env, 0xA1),
-        &setup_claim_code_hash(env),
+        &setup_claim_root(env),
         &100,
         &(now + DAY_SECONDS),
     )
 }
 
-/// The leaf — and, for the one-attendee event `setup_event` creates, the root —
-/// that a claim against that event presents. Its proof is empty.
+/// The leaf hash a claim against the `setup_event` event presents. Its proof is
+/// empty.
 pub fn setup_claim_code_hash(env: &Env) -> BytesN<32> {
     hash_of(env, &synthetic_code(env, 0xC7))
+}
+
+/// The claim root of the one-attendee tree `setup_event` commits: the leaf node
+/// of `setup_claim_code_hash`.
+pub fn setup_claim_root(env: &Env) -> BytesN<32> {
+    merkle_leaf(env, &setup_claim_code_hash(env))
 }
 
 /// A synthetic 32-byte hash. Tests never use a value derived from a real
@@ -124,11 +130,20 @@ pub fn mock_attendee_auth_for_claim(
     }]);
 }
 
+/// The tree's leaf node for a presented leaf hash, mirroring `leaf_node` in
+/// `src/badges.rs`.
+pub fn merkle_leaf(env: &Env, leaf_hash: &BytesN<32>) -> BytesN<32> {
+    let mut input = Bytes::from_array(env, &[0x00]);
+    input.extend_from_array(&leaf_hash.to_array());
+    BytesN::from(env.crypto().sha256(&input))
+}
+
 /// One Merkle step, mirroring `hash_pair` in `src/badges.rs`: the two nodes are
 /// sorted before hashing, so a proof is an unordered list of siblings.
 pub fn merkle_pair(env: &Env, a: &BytesN<32>, b: &BytesN<32>) -> BytesN<32> {
     let (low, high) = if a <= b { (a, b) } else { (b, a) };
-    let mut input = Bytes::from_array(env, &low.to_array());
+    let mut input = Bytes::from_array(env, &[0x01]);
+    input.extend_from_array(&low.to_array());
     input.extend_from_array(&high.to_array());
     BytesN::from(env.crypto().sha256(&input))
 }
@@ -194,13 +209,16 @@ pub fn hash_from_hex(env: &Env, hex: &str) -> BytesN<32> {
 }
 
 /// A ready-made event tree: `seeds` name one claim code per attendee, so the
-/// leaf for each is `SHA-256(32 x seed)` — exactly `hashClaimCode`'s output in
-/// the app. Returns the root and each attendee's `(leaf, proof)`, in seed
-/// order.
+/// leaf hash for each is `SHA-256(32 x seed)` — exactly `hashClaimCode`'s output
+/// in the app. Returns the root and each attendee's `(leaf_hash, proof)`, in
+/// seed order.
 pub fn merkle_tree(env: &Env, seeds: &[u8]) -> (BytesN<32>, Vec<(BytesN<32>, Vec<BytesN<32>>)>) {
+    let mut leaf_hashes = Vec::new(env);
     let mut leaves = Vec::new(env);
     for seed in seeds {
-        leaves.push_back(hash_of(env, &synthetic_code(env, *seed)));
+        let leaf_hash = hash_of(env, &synthetic_code(env, *seed));
+        leaves.push_back(merkle_leaf(env, &leaf_hash));
+        leaf_hashes.push_back(leaf_hash);
     }
 
     let levels = merkle_levels(env, &leaves);
@@ -209,7 +227,7 @@ pub fn merkle_tree(env: &Env, seeds: &[u8]) -> (BytesN<32>, Vec<(BytesN<32>, Vec
     let mut entries = Vec::new(env);
     for index in 0..leaves.len() {
         entries.push_back((
-            leaves.get(index).unwrap(),
+            leaf_hashes.get(index).unwrap(),
             merkle_proof(env, &levels, index),
         ));
     }
