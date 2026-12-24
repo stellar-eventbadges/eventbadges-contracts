@@ -1,11 +1,10 @@
 # EventBadges live synthetic testnet smoke
 
-> **Superseded source, 2026-12-24.** This deployment runs the claim-tree formula
-> from before [ADR 0004](decisions/0004-merkle-domain-separation.md), so in an
-> event with several attendees, one claim publishes values that others can
-> claim with. The source in this repository is fixed and no longer matches the
-> deployed Wasm hash. A redeploy is pending; the evidence below is a record of
-> the old contract.
+> **Superseded, 2026-12-24.** This evidence is for the previous contract, which
+> runs the claim-tree formula from before
+> [ADR 0004](decisions/0004-merkle-domain-separation.md). The
+> [current deployment](TESTNET_DEMONSTRATION.md#current-deployment) has a new
+> address, and this smoke test has not been repeated on it.
 
 Completed 2026-10-08T23:18:47.179Z. **Synthetic CLI demonstration only: no browser wallet, real user, event partner, pilot, mainnet or audit is claimed.**
 

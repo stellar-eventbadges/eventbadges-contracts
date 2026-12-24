@@ -1,11 +1,36 @@
 # eventbadges synthetic testnet demonstration
 
-> **Superseded source, 2026-12-24.** This deployment runs the claim-tree formula
-> from before [ADR 0004](decisions/0004-merkle-domain-separation.md), so in an
-> event with several attendees, one claim publishes values that others can
-> claim with. The source in this repository is fixed and no longer matches the
-> deployed Wasm hash. A redeploy is pending; the evidence below is a record of
-> the old contract.
+## Current deployment
+
+Deployed December 24, 2026 with the claim fix from
+[ADR 0004](decisions/0004-merkle-domain-separation.md). The maintainer authorized
+this synthetic demonstration. No real pilot, partner agreement, security audit or
+production readiness is claimed.
+
+- Network: Stellar **testnet**, protocol 30 at deployment.
+- Contract ID: `CDZAVDSKMKMV4DHT5VZE7GBMAUD34NQWYJWN6X3G2K7JHCKD5FJVF6HD`.
+- [Stellar Expert contract](https://stellar.expert/explorer/testnet/contract/CDZAVDSKMKMV4DHT5VZE7GBMAUD34NQWYJWN6X3G2K7JHCKD5FJVF6HD).
+- [Stellar Lab contract explorer](https://lab.stellar.org/r/testnet/contract/CDZAVDSKMKMV4DHT5VZE7GBMAUD34NQWYJWN6X3G2K7JHCKD5FJVF6HD).
+- Source commit: `fbad3c3f9f7444b68a1b70a921cabe95aacf488e`, built from a clean checkout.
+- Wasm SHA-256: `926beed9c7f0c7654adfa7b1e72f253d2e6ba7b82056defe70226aed1692d86a`. Local and deployed hashes matched.
+- Public deployer account: `GBHVPV4S3JRAOPQYODNULNPBW57REIJ2SDNAHYHN6SXGOKJCS3XLPVZD`.
+
+| Transaction | Hash / explorer | Horizon verification |
+|---|---|---|
+| upload | [f295e3476a6873ba7f1a8bd6abcdc928ddf358ecc9fe3e46cecca2ebc4d0a6c4](https://stellar.expert/explorer/testnet/tx/f295e3476a6873ba7f1a8bd6abcdc928ddf358ecc9fe3e46cecca2ebc4d0a6c4) | successful; ledger 6425614 |
+| creation | [bc1c98490829a54733e6c85132205032e42c43de2e8ded438f5e939cbb9dbe45](https://stellar.expert/explorer/testnet/tx/bc1c98490829a54733e6c85132205032e42c43de2e8ded438f5e939cbb9dbe45) | successful; ledger 6425616 |
+
+After deployment, two calls were simulated with `--send=no`: `create_event`
+succeeded, and `get_event` for a missing event returned error **1**
+(`EventNotFound`). No event, claim or badge has been written to this contract, so
+the claim fix is shown by the local tests and not yet by a live claim.
+
+## Previous deployment (October 8, 2026)
+
+> **Superseded, 2026-12-24.** This contract runs the claim-tree formula from
+> before ADR 0004: in an event with several attendees, one claim publishes values
+> that others can claim with. Do not create new events on it. The rest of this
+> file is a record of that contract.
 
 Deployed October 8, 2026. Reverified `2026-10-08T18:52:08.061Z`.
 The maintainer explicitly authorized this demonstration using synthetic data.

@@ -11,9 +11,9 @@ claim a **non-transferable** attendance badge. Part of a three-repo project
 with `eventbadges-app` (web app) and `eventbadges-docs` (mdBook book).
 
 **Status: v0 contract built and locally verified; synthetic testnet demonstration deployed.**
-See the [verified deployment record](docs/TESTNET_DEMONSTRATION.md); that deployment
-predates the claim fix in [decisions/0004](docs/decisions/0004-merkle-domain-separation.md)
-and has not been replaced yet. No real pilot,
+See the [verified deployment record](docs/TESTNET_DEMONSTRATION.md). It was redeployed on
+2026-12-24 with the claim fix in
+[decisions/0004](docs/decisions/0004-merkle-domain-separation.md). No real pilot,
 audit or browser-wallet business flow has been completed.
 
 ## What the contract does
